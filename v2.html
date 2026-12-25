@@ -152,6 +152,7 @@ nav button{background:none;border-radius:0;height:50px;padding:0 4px;color:var(-
 nav button[aria-selected=true]{color:var(--rule);font-weight:600}
 nav button i{font-style:normal;color:var(--stamp)}
 section[hidden]{display:none}
+.kc{display:inline-block;color:var(--rule);text-decoration:none;font-size:15px;font-weight:500;padding:6px 4px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 16px 14px}
 .f input,.f select{width:100%}
 .f .wide{grid-column:1/-1}
@@ -177,6 +178,7 @@ section[hidden]{display:none}
 <h1>中餐丙級叫貨單<small>v2</small></h1>
 
 <section id="t-order">
+  <a class="kc" href="kucun.html">庫存管理 ›</a>
   <div class="row" style="margin:8px 0 12px"><span class="lab" style="flex:none">入貨地點</span>
     <div class="seg seg2" id="place" role="group" aria-label="入貨地點" style="flex:1;margin:0"><button data-p="中正">中正</button><button data-p="仁武">仁武</button></div></div>
   <h2>上課日與課程 <small>同一天入貨的會合併成一張單</small></h2>
@@ -229,6 +231,7 @@ section[hidden]{display:none}
   <button role="tab" data-tab="hist" aria-selected="false">紀錄<i id="dot"></i></button>
 </nav>
 
+<script src="kucun-core.js"></script>
 <script>
 /*CORE-START*/
 const G='紅K 1 條|紅辣椒 1 條|小黃瓜 1 條|大黃瓜 1 份';
@@ -409,9 +412,33 @@ function groups(){const m={};D.days.forEach(d=>{const sc=sched(d.date,d.sun);if(
     const g=m[k]||(m[k]={key:k,del:sc.del,ord:sc.ord,cls:[],days:[]});g.cls.push(sc.cls);g.days.push(d)});
   return Object.values(m).sort((a,b)=>a.del-b.del)}
 function gSes(g){const t=D.mode==='am'?'上午':D.mode==='pm'?'下午':'';return g.days.flatMap(d=>d.ses).filter(s=>!t||s.time===t)}
-function gLines(g){const r=compute(gSes(g)),pre=g.key+'|'+D.mode+'|';
+/* 庫存連動（kucun-core.js）：先自動判斷夠不夠，人按過的以人為準。沒載入或沒盤點時，和原本一樣要自己確認 */
+const KLV='丙級';
+const kcTimes=()=>D.mode==='am'?['上午']:D.mode==='pm'?['下午']:TIMES;
+const kcCls=g=>g.days.flatMap(d=>kcTimes().map(t=>({d,t,k:KLV+'|'+curPlace()+'|'+d.date+'|'+t})));
+const kcOrd=(g,m)=>KLV+'|'+curPlace()+'|'+g.key+'|'+m;
+const kcNeed=ses=>KC.need(ses,id=>RAW[id]?getSet(id):null,n=>rule(n).c==='s');
+function kcJudge(g){if(!window.KC)return{};const K=KC.load();if(!K)return{};const gs=groups();
+  return KC.judge(K,curPlace(),gs.map(x=>({key:x.key,max:x.days.map(d=>d.date).sort().pop(),need:kcNeed(gSes(x))})),gs.flatMap(kcCls).map(c=>c.k),
+    gs.flatMap(x=>(D.mode==='all'?['all','am','pm']:['all',D.mode]).map(m=>kcOrd(x,m))),(i,n)=>(D.ed[gs[i].key+'|'+D.mode+'|'+n]||{}).st||'')[gs.findIndex(x=>x.key===g.key)]||{}}
+function kcRecord(gs){if(!window.KC)return;const K=KC.load();if(!K)return;const cls=[],clr=[],ords=[],clrO=[];
+  gs.forEach(g=>{const r=gLines(g);if(!gMsg(g,r))return;
+    kcCls(g).forEach(c=>{clr.push(c.k);const ses=g.days.filter(d=>d.date===c.d.date).flatMap(d=>d.ses).filter(s=>s.time===c.t&&s.set&&s.n>0);if(!ses.length||cls.some(x=>x.k===c.k))return;
+      cls.push({k:c.k,lv:KLV,date:c.d.date,time:c.t,txt:ses.map(s=>s.set+'×'+s.n).join('、'),need:kcNeed(ses),pan:compute(ses).pantry})});
+    (D.mode==='all'?['all','am','pm']:['all',D.mode]).forEach(m=>clrO.push(kcOrd(g,m)));
+    ords.push({k:kcOrd(g,D.mode),del:g.key,lines:r.lines.filter(l=>l.stock&&l.inc).map(l=>({name:l.name,text:l.shown}))})});
+  KC.record(K,curPlace(),cls,clr,ords,clrO);KC.sync(K);KC.save(K)}
+/* 沒確認的庫存項目不會進訊息，複製前問一次，免得漏叫 */
+function askUnset(gs){const xs=gs.flatMap(g=>gLines(g).lines.filter(l=>l.stock&&!l.st).map(l=>({k:g.key+'|'+D.mode+'|'+l.name,n:l.name})));if(!xs.length)return;
+  if(!confirm('還有 '+xs.length+' 項庫存沒確認：'+[...new Set(xs.map(x=>x.n))].join('、')+'\n\n按「確定」：全部一起叫，不怕缺。\n按「取消」：不叫這些，照樣複製。'))return;
+  xs.forEach(x=>{D.ed[x.k]=Object.assign({},D.ed[x.k],{st:'order'})});drawGroups()}
+const kcPan=n=>{const K=window.KC&&KC.load();return n+(K?KC.panNote(K,curPlace(),n):'')};
+function gLines(g){const r=compute(gSes(g)),pre=g.key+'|'+D.mode+'|',J=kcJudge(g);
+  r.lines.forEach(l=>{const j=l.stock&&J[l.name];if(!j)return;l.auto=j.st;
+    if(j.st==='order'){l.text=l.text.split('✖️')[0]+'✖️'+KC.buyText(j.buy,j.u)}
+    l.hint+=j.st?'；庫存 '+KC.num(j.q)+j.u+'，用完剩 '+KC.num(Math.max(0,j.left))+j.u+(j.left<0?'（不夠）':''):'；'+j.why});
   r.lines.forEach(l=>{l.key=pre+l.k;const e=D.ed[l.key]||{};l.edited=e.text!=null;l.shown=l.edited?e.text:l.text;l.stale=l.edited&&e.base!==l.text;
-    if(l.stock){l.st=e.st||'';l.inc=l.st==='order'}else l.inc=e.on!=null?e.on:true});
+    if(l.stock){l.st=e.st||l.auto||'';l.inc=l.st==='order'}else l.inc=e.on!=null?e.on:true});
   return r}
 function gMsg(g,r){const man=(D.man[g.key]||[]).filter(m=>m.on&&m.text.trim()).map(m=>m.text);
   const t=r.lines.filter(l=>!l.stock&&l.inc&&l.shown.trim()).map(l=>l.shown).concat(man,r.lines.filter(l=>l.stock&&l.inc&&l.shown.trim()).map(l=>l.shown));
@@ -438,7 +465,7 @@ function drawGroups(){const gs=groups(),t0=new Date();t0.setHours(0,0,0,0);
       '<div class="gacts"><button data-addman>手動加一項</button></div>'+
       '<div class="sub" id="sk-'+g.key+'">先查庫存'+(sl.length?(un?'　<b>還有 '+un+' 項沒確認</b>':'　都確認了'):'')+'</div>'+
       (sl.map(stockHTML).join('')||'<div class="empty">沒有用到庫存類食材。</div>')+
-      '<div class="sub">常備調味料</div><div class="pantry">'+(r.pantry.length?esc(r.pantry.join('、')):'沒有用到。')+'</div>'+
+      '<div class="sub">常備調味料</div><div class="pantry">'+(r.pantry.length?esc(r.pantry.map(kcPan).join('、')):'沒有用到。')+'</div>'+
       '<div class="sub">LINE 訊息</div><textarea readonly data-msg="'+g.key+'">'+esc(gMsg(g,r))+'</textarea>'+
       '<div class="gacts"><button data-copy>複製這則</button></div></div>'}).join('')||'<div class="empty sheet">選好上課日期和題組後，這裡會算出要叫的量。</div>';
   updateBar(gs)}
@@ -464,12 +491,14 @@ $('groups').addEventListener('click',async e=>{const gc=e.target.closest('.grp')
   if(e.target.closest('[data-usenew]')){const ed=edOf(row.dataset.key);delete ed.text;delete ed.base;const y=window.scrollY;drawGroups();window.scrollTo(0,y);return}
   if(e.target.closest('[data-addman]')){(D.man[gk]||(D.man[gk]=[])).push({text:'',on:true});drawGroups();
     const a=document.querySelectorAll('.grp[data-g="'+gk+'"] .line[data-man] input[type=text]');a[a.length-1].focus();return}
-  if(e.target.closest('[data-copy]')){const ta=gc.querySelector('textarea');if(!ta.value){toast('這則還沒有內容。');return}
+  if(e.target.closest('[data-copy]')){const gi=[...document.querySelectorAll('.grp')].indexOf(gc);askUnset(groups().filter(g=>g.key===gk));const ta=document.querySelectorAll('.grp')[gi].querySelector('textarea');if(!ta.value){toast('這則還沒有內容。');return}
+    kcRecord(groups().filter(g=>g.key===gk));
     toast(await copyText(ta.value,ta)?'已複製，貼到 LINE 即可。':'無法自動複製，請長按訊息文字後選「全選、複製」。')}});
 $('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;D.mode=b.dataset.m;drawGroups()});
 $('head').onchange=()=>{S.head=$('head').value;refreshMsgs()};
 function allMsgs(){return groups().map(g=>gMsg(g,gLines(g))).filter(Boolean)}
-$('copyAll').onclick=async()=>{const t=allMsgs();if(!t.length){toast('還沒有內容可以複製。');return}
+$('copyAll').onclick=async()=>{askUnset(groups());const t=allMsgs();if(!t.length){toast('還沒有內容可以複製。');return}
+  kcRecord(groups());
   toast(await copyText(t.join('\n\n'),document.querySelector('.grp textarea'))?'已複製'+(t.length>1?' '+t.length+' 則':'')+'，貼到 LINE 即可。':'無法自動複製，請長按訊息文字後選「全選、複製」。')};
 $('save').onclick=()=>{const gs=groups(),t=allMsgs();if(!t.length){toast('還沒有內容可以存。');return}
   S.hist.unshift({t:Date.now(),title:gs.map(g=>'入貨 '+mdw(g.del)+'，上課 '+g.cls.map(md).join('、')).join('；'),
@@ -542,6 +571,7 @@ function go(tab){document.querySelectorAll('nav button').forEach(x=>x.setAttribu
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab)});
 function drawAll(){drawPlace();$('head').value=S.head||'del';drawDays();drawRules();drawSet();drawHist();drawDirty();drawCalc()}
 load();drawAll();
+window.addEventListener('pageshow',e=>{if(e.persisted)drawGroups()});
 </script>
 </body>
 </html>
