@@ -12,6 +12,29 @@ const SEED={
 '調味':'番茄醬 瓶|豆瓣醬 罐|辣豆瓣醬 罐|辣椒醬 罐|甜麵醬 罐|黃豆醬 罐|冬瓜醬 罐|紅麴醬 罐|素沙茶 罐|酒釀 罐|豆豉 包 T:0|醬油膏 瓶|烏醋 瓶|白醋 瓶|麻油 瓶|胡麻油 瓶|辣油 瓶|紹興酒 瓶 杯:0|椰漿 罐 份:0|煉乳 罐|沙拉醬 條 g:0|花椒粉 包|花椒粒 包 T:0|五香粉 包|咖哩粉 包|黑胡椒粉 包|粗黑胡椒粉 包 - 黑胡椒粗粉|蒸肉粉 包 T:0 粉蒸粉|地瓜粉 包|玉米粉 包|麵粉 包|泡打粉 包 份:0',
 '耗材':'便當盒 個|鋁箔紙 捲 份:0|保鮮膜 捲|竹籤 包 支:0|燻架 個'
 };
+/* 小類：大類底下再分一層 */
+const SUBS={'乾貨':{
+'菇菜乾貨':'乾香菇 乾木耳 紅蔥頭 竹笙 乾金針 冬菜 干瓢 洋菜 海苔片',
+'海味肉品':'蝦米 扁魚 乾魷魚 乾干貝 家鄉肉 洋火腿',
+'蛋類':'雞蛋 皮蛋 熟鹹蛋 帶殼生鹹蛋 鹹蛋黃',
+'果乾堅果':'紅棗 枸杞 人蔘鬚 葡萄乾 鳳梨乾 冬瓜條 糖蓮子 白果 杏仁角 杏仁片 炸花生 白芝麻',
+'香料茶葉':'八角 陳皮 乾辣椒 紅茶葉 梅子粉',
+'罐頭米麵':'玉米粒 鳳梨片 紅豆沙 冬粉 米粉 西谷米 麵筋泡 麵包屑 威化紙'},
+'調味':{
+'醬料':'番茄醬 豆瓣醬 辣豆瓣醬 辣椒醬 甜麵醬 黃豆醬 冬瓜醬 紅麴醬 素沙茶 酒釀 豆豉 醬油膏 沙拉醬',
+'油醋酒奶':'烏醋 白醋 麻油 胡麻油 辣油 紹興酒 椰漿 煉乳',
+'粉類香料':'花椒粉 花椒粒 五香粉 咖哩粉 黑胡椒粉 粗黑胡椒粉 蒸肉粉 地瓜粉 玉米粉 麵粉 泡打粉'},
+'耗材':{'耗材器具':'便當盒 鋁箔紙 保鮮膜 竹籤 燻架'}};
+/* 級別：由三張配菜表與素丙紙本整理。一項可以屬於多個級別，庫存是同一份；都沒有＝共用 */
+const LVS=['丙','乙','素'],LVN={'丙':'丙級','乙':'乙級','素':'素食'};
+const LVSEED={'丙乙素':'乾香菇 乾木耳 雞蛋 鹹蛋黃 鳳梨片 乾辣椒 椰漿 花椒粒','丙乙':'蝦米 紅蔥頭 皮蛋 熟鹹蛋 豆豉 泡打粉',
+'乙':'帶殼生鹹蛋 杏仁片 白果 冬粉 米粉 洋火腿 紅茶葉 陳皮 竹笙 人蔘鬚 枸杞 八角 乾金針 葡萄乾 冬瓜條 糖蓮子 鳳梨乾 乾干貝 威化紙 西谷米 紹興酒 煉乳 鋁箔紙 竹籤 燻架',
+'丙素':'玉米粒 冬菜 麵筋泡 番茄醬 豆瓣醬 辣椒醬 黃豆醬 酒釀 麻油 花椒粉 咖哩粉 粗黑胡椒粉',
+'丙':'洋菜 扁魚 家鄉肉 乾魷魚 炸花生 冬瓜醬 紅麴醬 烏醋 白醋 胡麻油 五香粉 地瓜粉 麵粉','乙素':'海苔片 杏仁角 紅豆沙 紅棗 沙拉醬 蒸肉粉',
+'素':'干瓢 白芝麻 梅子粉 麵包屑 辣豆瓣醬 甜麵醬 素沙茶 醬油膏 辣油 黑胡椒粉 玉米粉'};
+const seedLv=id=>{for(const k in LVSEED)if(LVSEED[k].split(' ').includes(id))return k.split('');return[]};
+const seedSub=(id,cat)=>{for(const s in SUBS[cat])if(SUBS[cat][s].split(' ').includes(id))return s;return''};
+const inLv=(it,lv)=>!lv||!it.lv.length||it.lv.includes(lv);
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const r3=v=>Math.round(v*1000)/1000,num=v=>String(Math.round(v*100)/100);
 const posi=v=>{if(v===''||v==null)return null;v=+v;return isFinite(v)&&v>=0?r3(v):null};
@@ -22,7 +45,7 @@ const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()
 const day=s=>/^\d{4}-\d\d-\d\d$/.test(s)?s:'';
 function seedItems(){const out=[];for(const c of CATS)SEED[c].split('|').forEach(s=>{const a=s.split(' '),cv={};
   if(a[2]&&a[2]!=='-')a[2].split(',').forEach(x=>{const y=x.split(':');cv[y[0]]=+y[1]});
-  out.push({id:a[0],n:a[0],cat:c,u:a[1],al:a.slice(3),conv:cv})});return out}
+  out.push({id:a[0],n:a[0],cat:c,u:a[1],al:a.slice(3),conv:cv,sub:seedSub(a[0],c),lv:seedLv(a[0])})});return out}
 const newLoc=()=>({q:{},min:{},tgt:{},off:{},look:{},used:{}});
 function newState(){return{app:'kucun',loc:LOCS[0],items:seedItems(),L:{[LOCS[0]]:newLoc(),[LOCS[1]]:newLoc()},sched:[],ords:[],log:[],chg:0}}
 function cleanNeed(o){const r={};if(obj(o))for(const n of Object.keys(o)){if(BADK.includes(n)||!obj(o[n]))continue;const b={};for(const u of Object.keys(o[n])){const p=posi(o[n][u]);if(!BADK.includes(u)&&p)b[u.slice(0,10)]=p}if(Object.keys(b).length)r[n.slice(0,40)]=b}return r}
@@ -31,7 +54,8 @@ function clean(v){if(!obj(v)||!Array.isArray(v.items)||!obj(v.L))return null;
   const s=newState(),ids={};s.items=[];
   v.items.forEach(x=>{if(!obj(x))return;const id=str(x.id,60),n=str(x.n,40);if(!id||!n||BADK.includes(id)||has(ids,id))return;ids[id]=1;
     const cv={};if(obj(x.conv))for(const k of Object.keys(x.conv)){const p=posi(x.conv[k]);if(k&&!BADK.includes(k)&&p!=null)cv[k.slice(0,10)]=p}
-    s.items.push({id,n,cat:CATS.includes(x.cat)?x.cat:CATS[0],u:str(x.u,10),al:(Array.isArray(x.al)?x.al:[]).map(a=>str(a,40)).filter(Boolean).slice(0,10),conv:cv})});
+    const cat=CATS.includes(x.cat)?x.cat:CATS[0],sub=has(SUBS[cat],x.sub)?x.sub:seedSub(id,cat); /* 舊資料沒有 sub、lv，用預設補上 */
+    s.items.push({id,n,cat,sub,lv:Array.isArray(x.lv)?LVS.filter(l=>x.lv.includes(l)):seedLv(id),u:str(x.u,10),al:(Array.isArray(x.al)?x.al:[]).map(a=>str(a,40)).filter(Boolean).slice(0,10),conv:cv})});
   const nums=(o)=>{const r={};if(obj(o))for(const id of Object.keys(ids)){const p=has(o,id)?posi(o[id]):null;if(p!=null)r[id]=p}return r};
   const flags=(o)=>{const r={};if(obj(o))for(const id of Object.keys(ids))if(has(o,id)&&o[id])r[id]=true;return r};
   for(const l of LOCS){const a=obj(v.L[l])?v.L[l]:{};s.L[l]={q:nums(a.q),min:nums(a.min),tgt:nums(a.tgt),off:flags(a.off),look:flags(a.look),used:nums(a.used)}}
@@ -156,6 +180,6 @@ function panNote(S,loc,n){const it=find(S,n);if(!it||!known(S,loc,it.id))return'
 
 function load(now){let v=null;try{v=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}const S=clean(v);if(!S)return null;if(sync(S,now))save(S);return S}
 function save(S){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
-const api={KEY,LOCS,CATS,CATN,has,r3,num,posi,iso,md,newState,clean,itemOf,find,ratio,toStock,minOf,tgtOf,stepOf,buyText,need,addNeed,judge,parseQty,record,pushLog,count,receive,deduct,sync,restock,outlook,lookList,undo,panNote,known,load,save};
+const api={SUBS,LVS,LVN,inLv,KEY,LOCS,CATS,CATN,has,r3,num,posi,iso,md,newState,clean,itemOf,find,ratio,toStock,minOf,tgtOf,stepOf,buyText,need,addNeed,judge,parseQty,record,pushLog,count,receive,deduct,sync,restock,outlook,lookList,undo,panNote,known,load,save};
 root.KC=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

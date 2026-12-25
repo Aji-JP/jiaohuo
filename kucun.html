@@ -18,7 +18,7 @@
     --stamp:#FF6B61; --stamp-soft:#3D1512; --warn:#FFD60A; --warn-soft:#332B00; --ok:#4CD96A; --ring:#545458;
   }
 }
-*,*::before,*::after{box-sizing:inherit;touch-action:manipulation}
+*,*::before,*::after{box-sizing:border-box;touch-action:manipulation}
 body{margin:0;background:var(--paper);color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
   font-size:17px;line-height:1.4;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -70,9 +70,11 @@ input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--rule);m
 .cv{display:flex;gap:8px;align-items:center;font-size:15px;margin-top:6px;flex-wrap:wrap}
 .f .cv input,.cv input{width:88px;margin:0}
 .chips{display:grid;grid-template-columns:repeat(6,1fr) 62px;gap:5px;padding:0 10px 10px 14px}
-.chips button{padding:0;height:42px;font-size:16px;color:var(--ink);border-radius:9px}
+.unt{color:var(--mute);font-weight:400;font-size:14px}
+.chips button i{display:block;font-style:normal;font-size:12px;line-height:1;opacity:.8;overflow:hidden;white-space:nowrap}
+.chips button{padding:0;height:48px;line-height:1.2;font-size:16px;color:var(--ink);border-radius:9px}
 .chips button[aria-pressed=true]{background:var(--rule);color:var(--on);font-weight:600}
-.chips input{width:100%;height:42px;text-align:center;padding:0 2px;-moz-appearance:textfield}
+.chips input{width:100%;height:48px;text-align:center;padding:0 2px;-moz-appearance:textfield}
 .chips input::-webkit-outer-spin-button,.chips input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .nm{display:block;width:100%;padding:10px 14px 6px;border-radius:0}
 .nm em{font-style:normal;float:right;font-weight:600}
@@ -80,6 +82,24 @@ input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--rule);m
 .sum b{font-weight:600}.sum small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
 .sum.bad{background:var(--stamp-soft);color:var(--stamp)}.sum.bad small{color:inherit}
 .sum.ask{background:var(--warn-soft);color:var(--warn)}.sum.ask small{color:inherit}
+/* 層次：級別（分頁）→ 大類（可收合）→ 小類 */
+.lvs{display:flex;gap:4px;border-bottom:1px solid var(--rule-soft);margin-top:18px}
+.lvs button{flex:1;background:none;border-radius:0;padding:10px 2px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px;font-size:17px}
+.lvs button[aria-pressed=true]{color:var(--rule);border-bottom-color:var(--rule);font-weight:700}
+.find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.find input{background:var(--sheet);width:100%}
+#only{background:var(--sheet);font-size:15px;color:var(--ink);padding:10px 12px}
+#only[aria-pressed=true]{background:var(--rule);color:var(--on);font-weight:600}
+.big{margin-top:20px}
+.big>summary{list-style:none;display:flex;align-items:baseline;gap:8px;padding:8px 4px;cursor:pointer;font-size:22px;font-weight:700;position:sticky;top:0;background:var(--paper);z-index:1}
+.big>summary::-webkit-details-marker{display:none}
+.big>summary::after{content:'›';margin-left:6px;color:var(--mute);font-weight:400;transform:rotate(90deg)}
+.big:not([open])>summary::after{transform:none}
+.big>summary span{margin-left:auto;font-size:14px;font-weight:400;color:var(--mute)}
+.big h3{font-size:15px;font-weight:600;color:var(--mute);margin:14px 4px 6px}
+.big h3:first-of-type{margin-top:4px}
+.tg{display:inline-block;font-size:12px;font-weight:500;color:var(--mute);background:var(--fill);border-radius:5px;padding:1px 5px;margin-left:5px;vertical-align:2px}
+.lvck{display:flex;gap:16px;margin-top:6px}.f .lvck label{display:flex;align-items:center;gap:6px;font-size:16px;color:var(--ink)}.f .lvck input{width:22px;margin:0}
 /* 補貨與課程 */
 .ln{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border-top:.5px solid var(--rule-soft)}
 .ln:first-child{border-top:0}
@@ -116,11 +136,8 @@ nav i{font-style:normal;color:var(--stamp);font-weight:600}
 <div id="sum"></div>
 
 <section id="t-stock">
-  <div class="tools">
-    <div class="seg" id="view" role="group" aria-label="顯示範圍"><button data-v="look">要看的<span id="nLook"></span></button><button data-v="all">全部</button></div>
-    <div class="seg" id="cat" role="group" aria-label="分類"><button data-c="">不分類</button><button data-c="乾貨">乾貨罐頭</button><button data-c="調味">調味料</button><button data-c="耗材">耗材器具</button></div>
-    <input type="search" id="q" placeholder="找品項" aria-label="找品項">
-  </div>
+  <div class="lvs" id="lv" role="group" aria-label="級別"><button data-g="">全部</button><button data-g="丙">丙級</button><button data-g="乙">乙級</button><button data-g="素">素食</button></div>
+  <div class="find"><input type="search" id="q" placeholder="找品項" aria-label="找品項"><button id="only" aria-pressed="false">只看要看的<span id="nLook"></span></button></div>
   <p class="note" id="tip"></p>
   <div id="list"></div>
   <div class="acts"><button id="add">新增品項</button></div>
@@ -149,12 +166,12 @@ nav i{font-style:normal;color:var(--stamp);font-weight:600}
   <button role="tab" data-tab="log" aria-selected="false">紀錄</button>
 </nav>
 
-<script src="kucun-core.js"></script>
+<script src="kucun-core.js?v=2"></script>
 <script>
-const {LOCS,CATS,CATN,has,r3,num,posi,md,itemOf,minOf,stepOf,buyText}=KC;
+const {LOCS,CATS,CATN,has,r3,num,posi,md,itemOf,minOf,stepOf,buyText,SUBS,LVS,LVN,inLv}=KC;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S,cat='',view='look',open='',ov={},skip={},buyDate='',tab='stock',shown=null;
+let S,lv='',view='all',shut={},open='',ov={},skip={},buyDate='',tab='stock',shown=null;
 const L=()=>S.L[S.loc];
 let tt;function toast(m){$('toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>{$('toast').textContent=''},3500)}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){
@@ -170,7 +187,7 @@ function drawSum(){const o=KC.outlook(S,S.loc),uq=k=>[...new Set(o.flatMap(x=>x[
     lk.length?'<div class="sheet sum ask"><b>請看一眼：'+esc(l3(lk))+'</b><small>接下來的課會用到，但系統不能確定夠不夠。</small></div>':
     '<div class="sheet sum"><b class="good">接下來 '+o.length+' 堂課的庫存都夠</b><small>最近一堂 '+md(o[0].e.date)+' '+esc(o[0].e.lv+o[0].e.time)+'</small></div>';
   const n=KC.restock(S,S.loc).length;$('nBuy').textContent=n?' '+n:'';
-  const k=KC.lookList(S,S.loc).length;$('nLook').textContent=k?'（'+k+'）':''}
+  const k=KC.lookList(S,S.loc).filter(x=>inLv(x.it,lv)).length;$('nLook').textContent=k?' '+k:''}
 
 /* ---- 盤點 ---- */
 const chipsOf=it=>it.u==='粒'||it.u==='個'?[0,10,20,30,50,100]:it.u==='斤'?[0,.5,1,1.5,2,3]:[0,.5,1,2,3,5];
@@ -179,13 +196,14 @@ function subHTML(it,why){const l=L(),id=it.id;if(l.off[id])return S.loc+'不放'
   if(why)return'<b class="wait">'+esc(why)+'</b>';if(!has(l.q,id))return'<b class="wait">還沒盤點</b>';
   const m=minOf(S,S.loc,id);return(l.look[id]?'<b class="wait">數字不確定</b>　':l.q[id]<m?'<b class="low">低於安全量</b>　':'')+'安全量 '+num(m)+esc(it.u)}
 function itemHTML(it,why){const l=L(),id=it.id,o=open===id,q=has(l.q,id)?l.q[id]:null;
-  return'<div class="it" data-id="'+esc(id)+'"><button class="nm" data-open aria-expanded="'+o+'">'+esc(it.n)+'<em>'+(q==null||l.off[id]?'':num(q)+' '+esc(it.u))+'</em><small>'+subHTML(it,why)+'</small></button>'+
+  return'<div class="it" data-id="'+esc(id)+'"><button class="nm" data-open aria-expanded="'+o+'">'+esc(it.n)+(it.lv.length?it.lv.map(x=>'<span class="tg">'+x+'</span>').join(''):'<span class="tg">共用</span>')+'<em>'+(l.off[id]?'':q==null?'<span class="unt">單位：'+esc(it.u)+'</span>':num(q)+' '+esc(it.u))+'</em><small>'+subHTML(it,why)+'</small></button>'+
     (l.off[id]?'<div class="chips" style="grid-template-columns:1fr"><button data-back>放回來</button></div>':
-    '<div class="chips">'+chipsOf(it).map(v=>'<button data-v="'+v+'" aria-pressed="'+(q===v)+'" aria-label="'+esc(it.n)+' '+num(v)+esc(it.u)+'">'+chipTxt(v)+'</button>').join('')+
+    '<div class="chips">'+chipsOf(it).map(v=>'<button data-v="'+v+'" aria-pressed="'+(q===v)+'" aria-label="'+esc(it.n)+' '+num(v)+esc(it.u)+'">'+chipTxt(v)+(v?'<i>'+esc(it.u)+'</i>':'')+'</button>').join('')+
     '<input type="number" min="0" step="any" inputmode="decimal" data-q placeholder="其他" value="'+(q!=null&&!chipsOf(it).includes(q)?num(q):'')+'" aria-label="'+esc(it.n)+' 其他數量"></div>')+(o?formHTML(it):'')+'</div>'}
 function cvHTML(it,u){return'<div class="cv">1 '+esc(it.u)+' ＝ <input type="number" min="0" step="any" inputmode="decimal" data-cv="'+esc(u)+'" value="'+(it.conv[u]>0?num(it.conv[u]):'')+'" placeholder="未填" aria-label="1 '+esc(it.u)+'等於幾'+esc(u)+'"> '+esc(u)+'</div>'}
 function formHTML(it){const l=L(),id=it.id;
-  return'<div class="f"><label>名稱<input data-k="n" value="'+esc(it.n)+'"></label><label>分類<select data-k="cat">'+CATS.map(c=>'<option value="'+c+'"'+(c===it.cat?' selected':'')+'>'+CATN[c]+'</option>').join('')+'</select></label>'+
+  return'<div class="f"><label>名稱<input data-k="n" value="'+esc(it.n)+'"></label><label>分類<select data-k="cat">'+CATS.map(c=>'<optgroup label="'+CATN[c]+'">'+Object.keys(SUBS[c]).concat(c===it.cat&&!it.sub?['']:[]).map(s=>'<option value="'+c+'|'+s+'"'+(c===it.cat&&s===it.sub?' selected':'')+'>'+(s||'其他')+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
+  '<div class="wide"><label>哪些級別會用（都不勾＝共用）</label><div class="lvck">'+LVS.map(x=>'<label><input type="checkbox" data-lv="'+x+'"'+(it.lv.includes(x)?' checked':'')+'>'+LVN[x]+'</label>').join('')+'</div></div>'+
   '<label class="wide">庫存單位（斤、包、罐…）<input data-k="u" value="'+esc(it.u)+'"></label>'+
   '<label>'+S.loc+'安全量<input data-k="min" type="number" min="0" step="any" inputmode="decimal" value="'+num(minOf(S,S.loc,id))+'"></label><label>叫貨時補到<input data-k="tgt" type="number" min="0" step="any" inputmode="decimal" value="'+(has(l.tgt,id)?num(l.tgt[id]):'')+'" placeholder="同安全量"></label>'+
   '<label class="wide">叫貨單上的其他名稱（空格分開）<input data-k="al" value="'+esc(it.al.join(' '))+'"></label>'+
@@ -196,11 +214,18 @@ function drawList(keep){const l=L(),q=$('q').value.trim();
   const lk=KC.lookList(S,S.loc),why={};lk.forEach(x=>why[x.it.id]=x.why);
   if(view==='look'&&!q&&!shown)shown=lk.map(x=>x.it.id);
   let xs=q?S.items.filter(x=>(x.n+' '+x.al.join(' ')).includes(q)):view==='look'?shown.map(id=>itemOf(S,id)).filter(Boolean):S.items.filter(x=>!l.off[x.id]||x.id===open);
-  xs=xs.filter(x=>!cat||x.cat===cat||x.id===open);
-  $('tip').textContent=q?'':view==='look'?'點數字就記好了，馬上存檔。不用一次盤完，快上課要用的排在最前面。':'點品項名稱可以改安全量、單位和換算。';
+  xs=xs.filter(x=>q||inLv(x,lv)||x.id===open);
+  $('tip').textContent='點數字就記好了。點品項名稱可以改單位、分類和安全量。'+(lv?'標「丙」「乙」「素」的是同一份庫存，在哪個級別記都一樣。':'');
   const out=h=>'<div class="sheet">'+h.map(x=>itemHTML(x,why[x.id])).join('')+'</div>';
-  $('list').innerHTML=!xs.length?'<div class="sheet empty">'+(q?'沒有符合的品項。':'這裡沒有要看的，都可以放心。')+'</div>':view==='look'&&!q?out(xs):CATS.map(c=>{const g=xs.filter(x=>x.cat===c);return g.length?'<h2>'+CATN[c]+'</h2>'+out(g):''}).join('')}
-function redrawItem(id){const el=[...document.querySelectorAll('.it')].find(x=>x.dataset.id===id);if(!el)return;const d=document.createElement('div');d.innerHTML=itemHTML(itemOf(S,id));el.replaceWith(d.firstChild)}
+  const soon=view==='look'&&!q?xs.filter(x=>lk.some(y=>y.it===x&&y.p>=3)):[],rest=xs.filter(x=>!soon.includes(x));
+  const big=(k,name,g,body)=>'<details class="big" data-big="'+k+'"'+(shut[k]&&!q?'':' open')+'><summary>'+name+'<span>已盤 '+g.filter(x=>has(l.q,x.id)).length+'／'+g.length+'</span></summary>'+body+'</details>';
+  $('list').innerHTML=!xs.length?'<div class="sheet empty">'+(q?'沒有符合的品項。':'這裡沒有要看的，都可以放心。')+'</div>':
+    (soon.length?big('soon','快上課要用',soon,out(soon)):'')+
+    CATS.map(c=>{const g=rest.filter(x=>x.cat===c);if(!g.length)return'';const ss=Object.keys(SUBS[c]).concat('');
+      return big(c,CATN[c],g,ss.map(s=>{const h=g.filter(x=>x.sub===s);return h.length?(ss.length>2?'<h3>'+(s||'其他')+'</h3>':'')+out(h):''}).join(''))}).join('')}
+function drawDone(){const l=L();document.querySelectorAll('.big').forEach(d=>{const x=[...d.querySelectorAll('.it')];d.querySelector('summary span').textContent='已盤 '+x.filter(e=>has(l.q,e.dataset.id)).length+'／'+x.length})}
+$('list').addEventListener('toggle',e=>{if(e.target.dataset.big&&!$('q').value.trim())shut[e.target.dataset.big]=!e.target.open},true);
+function redrawItem(id){const el=[...document.querySelectorAll('.it')].find(x=>x.dataset.id===id);if(!el)return;const d=document.createElement('div');d.innerHTML=itemHTML(itemOf(S,id));el.replaceWith(d.firstChild);drawDone()}
 $('list').addEventListener('click',e=>{const el=e.target.closest('.it');if(!el)return;const id=el.dataset.id,it=itemOf(S,id),l=L(),v=e.target.closest('[data-v]');
   if(v){KC.count(S,S.loc,id,+v.dataset.v);save();redrawItem(id);return}
   if(e.target.closest('[data-open]')){open=open===id?'':id;drawList(true);return}
@@ -209,18 +234,19 @@ $('list').addEventListener('click',e=>{const el=e.target.closest('.it');if(!el)r
   if(e.target.closest('[data-del]')&&confirm('兩個地點的「'+it.n+'」都會刪除，確定嗎？')){S.items=S.items.filter(x=>x.id!==id);S.chg++;open='';S=KC.clean(S);save();drawList(true)}});
 $('list').addEventListener('change',e=>{const el=e.target.closest('.it');if(!el)return;const id=el.dataset.id,it=itemOf(S,id),l=L(),v=e.target.value.trim(),p=posi(v),k=e.target.dataset.k;
   if(e.target.dataset.q!=null){if(p==null){if(v!=='')toast('數量要填 0 以上的數字。')}else{KC.count(S,S.loc,id,p);save()}redrawItem(id);return}
-  if(e.target.dataset.cv!=null)it.conv[e.target.dataset.cv]=p||0;
+  if(e.target.dataset.lv){const x=e.target.dataset.lv;it.lv=LVS.filter(y=>y===x?e.target.checked:it.lv.includes(y))}
+  else if(e.target.dataset.cv!=null)it.conv[e.target.dataset.cv]=p||0;
   else if(k==='n'){if(!v)toast('名稱不能空白。');else if(S.items.some(x=>x!==it&&(x.n===v||x.al.includes(v))))toast('已經有「'+v+'」了。');else{if(it.n!==v&&!it.al.includes(it.n))it.al.push(it.n);it.n=v.slice(0,40)}}
-  else if(k==='cat')it.cat=v;
+  else if(k==='cat'){const a=v.split('|');it.cat=a[0];it.sub=a[1]}
   else if(k==='u'){if(v&&v!==it.u){it.u=v.slice(0,10);Object.keys(it.conv).forEach(u=>it.conv[u]=0);LOCS.forEach(x=>{if(has(S.L[x].q,id))S.L[x].look[id]=true});toast('單位改了，請重新盤點這項，換算也要重填。')}}
   else if(k==='al')it.al=v.split(/\s+/).filter(Boolean).slice(0,10);
   else if(k==='min'||k==='tgt'){if(p==null)delete l[k][id];else l[k][id]=p}
   S.chg++;save();drawList(true)});
 $('q').oninput=()=>drawList();
-$('cat').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cat=b.dataset.c;drawSeg();drawList()}});
-$('view').addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;open='';$('q').value='';drawSeg();drawList()}});
+$('lv').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lv=b.dataset.g;open='';$('q').value='';drawSeg();drawSum();drawList()}});
+$('only').onclick=()=>{view=view==='look'?'all':'look';open='';$('q').value='';drawSeg();drawList()};
 $('add').onclick=()=>{const n=String(prompt('品項名稱')||'').trim().slice(0,40);if(!n)return;if(KC.find(S,n)){toast('已經有「'+n+'」了。');return}
-  const it={id:'i'+Date.now().toString(36),n,cat:cat||CATS[0],u:'包',al:[],conv:{}};S.items.push(it);S.chg++;open=it.id;view='all';$('q').value='';save();drawSeg();drawList();
+  const it={id:'i'+Date.now().toString(36),n,cat:CATS[0],sub:'',lv:lv?[lv]:[],u:'包',al:[],conv:{}};S.items.push(it);S.chg++;open=it.id;view='all';$('q').value='';save();drawSeg();drawList();
   const el=[...document.querySelectorAll('.it')].find(x=>x.dataset.id===it.id);if(el)el.scrollIntoView({block:'center'})};
 
 /* ---- 補貨 ---- */
@@ -266,7 +292,7 @@ $('bkIn').onclick=()=>{let v=null;try{v=JSON.parse($('bk').value)}catch(e){}
   const c=v&&v.app==='kucun'?KC.clean(v):null;if(!c){toast('這段文字不是庫存的備份，請確認有完整貼上。');return}
   if(!confirm('目前兩個地點的庫存會被備份的內容取代，確定嗎？'))return;S=c;S.chg=0;KC.sync(S);ov={};skip={};open='';save();drawAll();toast('已還原。')};
 
-function drawSeg(){const f=(id,k,v)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===v));f('loc','l',S.loc);f('cat','c',cat);f('view','v',view)}
+function drawSeg(){const f=(id,k,v)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===v));f('loc','l',S.loc);f('lv','g',lv);$('only').setAttribute('aria-pressed',view==='look')}
 $('loc').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.loc=b.dataset.l;open='';save();drawAll()}});
 function drawAll(){drawSeg();drawSum();({stock:drawList,buy:drawBuy,plan:drawPlan,log:drawLog})[tab]()}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.tab;
